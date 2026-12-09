@@ -1,0 +1,162 @@
+package id.omphub
+
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
+
+object AppNav {
+    val about = mutableStateOf(false)
+}
+
+private object AboutInfo {
+    const val DEV_NAME = "Achmad Muhajir"
+    const val DEV_HANDLE = "@Dayyrenn"
+    const val REPO_URL = "https://github.com/Dayyrenn/OmpHub"
+    const val DESCRIPTION =
+        "Aplikasi untuk menjalankan server open.mp, SA-MP, dan LAC (Los Angeles Crime Online) beserta MariaDB " +
+            "langsung dari HP Android tanpa root. Kelola server, console, file, database, dan performa dalam satu aplikasi."
+
+    val contributors = listOf(
+        "4trays (DonJuan)" to "Penambahan fitur dan perbaikan bug"
+    )
+
+    val credits = listOf(
+        "PRoot, talloc, libandroid-shmem" to "Termux",
+        "QEMU user-mode" to "QEMU Project / Ubuntu Package",
+        "MariaDB dan Alpine rootfs" to "MariaDB Foundation / Alpine Linux",
+        "Debian rootfs" to "Project Debian",
+        "phpMyAdmin" to "The PhpMyAdmin Project",
+        "open.mp dan SA-MP" to "open.mp / SA-MP Team",
+        "Los Angeles Crime Online (LAC)" to "Mohammad Alizadeh",
+        "Jetpack Compose dan AndroidX" to "Google"
+    )
+}
+
+@Composable
+fun AboutEntryCard() {
+    Card(Modifier.fillMaxWidth().clickable { AppNav.about.value = true }) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            AppLogo(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("About OmpHub", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Versi ${BuildConfig.VERSION_NAME} • Developers and Contributors",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(Icons.Default.ChevronRight, contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun TwoLine(primary: String, secondary: String) {
+    Column {
+        Text(primary, style = MaterialTheme.typography.bodyMedium)
+        Text(secondary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    BackHandler { onBack() }
+    val uri = LocalUriHandler.current
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Kembali") }
+            Text("About", style = MaterialTheme.typography.headlineSmall)
+        }
+
+        Card(Modifier.fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxWidth().padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AppLogo(Modifier.size(84.dp).clip(RoundedCornerShape(20.dp)))
+                Text("OmpHub", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    "Versi ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    AboutInfo.DESCRIPTION,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Android ${Build.VERSION.RELEASE} • ${Build.SUPPORTED_ABIS.firstOrNull() ?: "-"}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        SectionCard("Developer") {
+            TwoLine(AboutInfo.DEV_NAME, "GitHub ${AboutInfo.DEV_HANDLE}")
+            Button(onClick = { uri.openUri(AboutInfo.REPO_URL) }) { Text("Open GitHub") }
+        }
+
+        SectionCard("Contributor") {
+            AboutInfo.contributors.forEach { (n, d) -> TwoLine(n, d) }
+        }
+
+        SectionCard("Components and Credit") {
+            AboutInfo.credits.forEach { (n, d) -> TwoLine(n, d) }
+            Text(
+                "Setiap komponen memiliki lisensinya masing-masing (THIRD_PARTY_NOTICES.md).",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Text(
+            "Proyek ini tidak berafiliasi dengan open.mp, Rockstar Games, atau Take-Two Interactive.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+        )
+    }
+}

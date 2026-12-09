@@ -1,0 +1,14 @@
+*.iml
+.gradle/
+/local.properties
+.idea/
+build/
+/captures
+.externalNativeBuild
+.cxx
+
+app/src/*/jniLibs/*/*.so
+
+app/src/main/assets/rootfs-game.tar.gz
+app/src/main/assets/libatomic1-i386.tar.xz
+app/src/*/assets/mariadb-rootfs.tar.xz
