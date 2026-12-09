@@ -83,8 +83,9 @@ fun OmpRoot() {
     val themeCtx = LocalContext.current
     remember { AppTheme.load(themeCtx); 0 }
     MaterialTheme(colorScheme = AppTheme.scheme()) {
-      Box(Modifier.fillMaxSize().background(AppTheme.backgroundBrush())) {
-        Surface(Modifier.fillMaxSize(), color = Color.Transparent) {
+      Box(Modifier.fillMaxSize()) {
+        ThemeBackdrop(Modifier.matchParentSize())
+        Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface) {
             val gate by Controller.bootGate.collectAsState()
             if (gate != BootGate.DONE) {
                 BootScreen()
@@ -105,12 +106,13 @@ fun OmpRoot() {
             }
             Scaffold(
                 containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 bottomBar = {
                     if (!DbFullscreen.active.value) NavigationBar(containerColor = Color(0xE60F1114), contentColor = Color(0xFF929BA6)) {
                         TABS.forEachIndexed { index, (label, icon) ->
                             NavigationBarItem(
                                 selected = tab == index,
-                                onClick = { tab = index; AppNav.about.value = false },
+                                onClick = { tab = index; AppNav.about.value = false; AppearanceNav.open.value = false },
                                 icon = { Icon(icon, contentDescription = label) },
                                 label = { Text(label) },
                                 colors = NavigationBarItemDefaults.colors(
@@ -137,7 +139,9 @@ fun OmpRoot() {
                         )
                     }
                     Box(Modifier.weight(1f).fillMaxSize()) {
-                        if (AppNav.about.value) AboutScreen(onBack = { AppNav.about.value = false }) else when (tab) {
+                        if (AppNav.about.value) AboutScreen(onBack = { AppNav.about.value = false })
+                        else if (AppearanceNav.open.value) AppearanceScreen(onBack = { AppearanceNav.open.value = false })
+                        else when (tab) {
                             0 -> DashboardScreen()
                             1 -> ConsoleScreen()
                             2 -> FilesScreen()

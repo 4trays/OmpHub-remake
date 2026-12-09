@@ -52,7 +52,7 @@ fun BootScreen() {
             return@Column
         }
 
-        AppLogo(Modifier.size(104.dp), pulse = true)
+        AppLogo(Modifier.size(104.dp))
         Text(
             "Menyiapkan OmpHub",
             style = MaterialTheme.typography.titleLarge,

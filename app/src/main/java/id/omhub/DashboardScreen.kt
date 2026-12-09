@@ -54,7 +54,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
-private val DashboardBg = Color(0xFF0B0D0F)
 private val PanelBg = Color(0xFF15181C)
 private val MutedText = Color(0xFF858D98)
 private val Cyan: Color get() = AppTheme.accent(0)
@@ -112,7 +111,7 @@ fun DashboardScreen() {
     val cpuPct = (perf.game?.cpuPct ?: 0f).coerceIn(0f, 100f)
 
     Column(
-        Modifier.fillMaxSize().background(DashboardBg).verticalScroll(rememberScrollState())
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
