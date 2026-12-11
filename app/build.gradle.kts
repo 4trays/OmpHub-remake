@@ -13,20 +13,20 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 2
-        versionName = "1.1.6"
+        versionName = "2.0.1"
     }
 
     flavorDimensions += "abi"
     productFlavors {
         create("arm64") {
             dimension = "abi"
-            versionCode = 22
+            versionCode = 23
             ndk { abiFilters += "arm64-v8a" }
             buildConfigField("String", "ALPINE_ARCH", "\"aarch64\"")
         }
         create("armv7") {
             dimension = "abi"
-            versionCode = 21
+            versionCode = 22
             ndk { abiFilters += "armeabi-v7a" }
             buildConfigField("String", "ALPINE_ARCH", "\"armv7\"")
         }
