@@ -54,7 +54,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
-enum class ThemeMode { DEFAULT, CUSTOM, OFF }
+enum class ThemeMode { PICTURE, CUSTOM }
 
 object AppTheme {
     private val Base = Color(0xFF0B0D0F)
@@ -63,7 +63,7 @@ object AppTheme {
 
     class Preset(val name: String, val colors: List<Color>)
 
-    val defaultColors = listOf(
+    private val defaultColors = listOf(
         Color(0xFF20C7D9),
         Color(0xFF9B70F5),
         Color(0xFF35D49A),
@@ -78,7 +78,9 @@ object AppTheme {
         Preset("Aurora", listOf(Color(0xFF00F5A0), Color(0xFF00D9F5), Color(0xFF7F5AF0), Color(0xFFFF6AC1)))
     )
 
-    val mode = mutableStateOf(ThemeMode.DEFAULT)
+    val mode = mutableStateOf(ThemeMode.PICTURE)
+    val gradientOn = mutableStateOf(true)
+    val solid = mutableStateOf(defaultColors[0])
     val customColors = mutableStateOf(presets.last().colors)
     val angle = mutableFloatStateOf(90f)
     val intensity = mutableFloatStateOf(0.22f)
@@ -86,14 +88,19 @@ object AppTheme {
     val bgImage = mutableStateOf<ImageBitmap?>(null)
     private var loaded = false
 
-    fun colors(): List<Color> = if (mode.value == ThemeMode.CUSTOM) customColors.value else defaultColors
+    fun colors(): List<Color> = when {
+        mode.value != ThemeMode.CUSTOM -> defaultColors
+        gradientOn.value -> customColors.value
+        else -> listOf(solid.value)
+    }
 
     fun load(ctx: Context) {
         if (loaded) return
         loaded = true
         val sp = ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-        mode.value = runCatching { ThemeMode.valueOf(sp.getString("mode", "DEFAULT") ?: "DEFAULT") }
-            .getOrDefault(ThemeMode.DEFAULT)
+        mode.value = if (sp.getString("mode", null) == "CUSTOM") ThemeMode.CUSTOM else ThemeMode.PICTURE
+        gradientOn.value = sp.getBoolean("gradient", true)
+        sp.getString("solid", null)?.let { parseHex(it) }?.let { solid.value = it }
         sp.getString("custom", null)?.let { s ->
             val parsed = s.split(',').mapNotNull { parseHex(it) }
             if (parsed.size in 2..6) customColors.value = parsed
@@ -111,6 +118,8 @@ object AppTheme {
         ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
             .putString("mode", mode.value.name)
             .putString("custom", customColors.value.joinToString(",") { toHex(it) })
+            .putBoolean("gradient", gradientOn.value)
+            .putString("solid", toHex(solid.value))
             .putFloat("angle", angle.floatValue)
             .putFloat("intensity", intensity.floatValue)
             .putFloat("dim", dim.floatValue)
@@ -156,7 +165,9 @@ object AppTheme {
     }
 
     fun resetAll(ctx: Context) {
-        mode.value = ThemeMode.DEFAULT
+        mode.value = ThemeMode.PICTURE
+        gradientOn.value = true
+        solid.value = defaultColors[0]
         customColors.value = presets.last().colors
         angle.floatValue = 90f
         intensity.floatValue = 0.22f
@@ -202,10 +213,11 @@ object AppTheme {
     }
 
     fun brush(size: Size): Brush {
-        if (mode.value == ThemeMode.OFF || size.width <= 0f || size.height <= 0f) return SolidColor(Base)
+        if (mode.value != ThemeMode.CUSTOM || size.width <= 0f || size.height <= 0f) return SolidColor(Base)
         val k = intensity.floatValue
+        if (!gradientOn.value) return SolidColor(lerp(Base, solid.value, k))
         val list = colors().map { lerp(Base, it, k) }
-        val a = if (mode.value == ThemeMode.CUSTOM) angle.floatValue else 90f
+        val a = angle.floatValue
         val r = Math.toRadians(a.toDouble())
         val dx = cos(r).toFloat()
         val dy = sin(r).toFloat()
@@ -224,7 +236,7 @@ object AppTheme {
 fun ThemeBackdrop(modifier: Modifier = Modifier) {
     val img = AppTheme.bgImage.value
     Box(modifier) {
-        if (img != null) {
+        if (img != null && AppTheme.mode.value == ThemeMode.PICTURE) {
             Image(
                 bitmap = img,
                 contentDescription = null,

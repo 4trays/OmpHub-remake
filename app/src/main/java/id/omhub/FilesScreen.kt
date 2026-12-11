@@ -583,6 +583,7 @@ fun FilesScreen() {
                             color = MaterialTheme.colorScheme.onSurface
                         ),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        visualTransformation = remember(file) { SyntaxTransformation(codeLangFor(file.name)) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = with(density) { viewportH.toDp() })

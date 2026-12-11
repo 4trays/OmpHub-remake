@@ -1,5 +1,9 @@
 package id.omphub
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,6 +65,7 @@ fun SetupScreen() {
     var lacUrl by remember { mutableStateOf(Prefs.urlLac) }
     var backups by remember { mutableStateOf(Controller.listBackups()) }
     var refreshTick by remember { mutableIntStateOf(0) }
+    var urlOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { Controller.refreshStatus() }
     LaunchedEffect(busy, refreshTick) { Controller.refreshStatus(); backups = Controller.listBackups() }
@@ -256,51 +261,66 @@ fun SetupScreen() {
         }
 
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("URL unduhan", style = MaterialTheme.typography.titleMedium)
-                Text("Masukkan direct URL arsip untuk mesin open.mp, SA-MP, dan LAC saja.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(
-                    value = openMpUrl,
-                    onValueChange = { openMpUrl = it; Prefs.urlOpenMp = it.trim() },
-                    label = { Text("open.mp Linux x86 (.tar.gz)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = sampUrl,
-                    onValueChange = { sampUrl = it; Prefs.urlSamp = it.trim() },
-                    label = { Text("SA-MP 0.3.7 R2 Linux (.tar.gz)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = sampDlUrl,
-                    onValueChange = { sampDlUrl = it; Prefs.urlSampDl = it.trim() },
-                    label = { Text("SA-MP 0.3DL R1 Linux (.tar.gz)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = lacUrl,
-                    onValueChange = { lacUrl = it; Prefs.urlLac = it.trim() },
-                    label = { Text("LAC Linux x86_64 (.zip)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedButton(onClick = {
-                    openMpUrl = Prefs.DEF_OPENMP
-                    sampUrl = Prefs.DEF_SAMP
-                    sampDlUrl = Prefs.DEF_SAMP_DL
-                    lacUrl = Prefs.DEF_LAC
-                    Prefs.urlLac = lacUrl
-                    Prefs.urlOpenMp = openMpUrl
-                    Prefs.urlSamp = sampUrl
-                    Prefs.urlSampDl = sampDlUrl
-                }) { Text("Reset URL ke default") }
+            Column(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { urlOpen = !urlOpen }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("URL unduhan", style = MaterialTheme.typography.titleMedium)
+                        Text("Direct URL arsip untuk mesin open.mp, SA-MP, dan LAC.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Icon(if (urlOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+                }
+                AnimatedVisibility(visible = urlOpen) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = openMpUrl,
+                            onValueChange = { openMpUrl = it; Prefs.urlOpenMp = it.trim() },
+                            label = { Text("open.mp Linux x86 (.tar.gz)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = sampUrl,
+                            onValueChange = { sampUrl = it; Prefs.urlSamp = it.trim() },
+                            label = { Text("SA-MP 0.3.7 R2 Linux (.tar.gz)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = sampDlUrl,
+                            onValueChange = { sampDlUrl = it; Prefs.urlSampDl = it.trim() },
+                            label = { Text("SA-MP 0.3DL R1 Linux (.tar.gz)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = lacUrl,
+                            onValueChange = { lacUrl = it; Prefs.urlLac = it.trim() },
+                            label = { Text("LAC Linux x86_64 (.zip)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedButton(onClick = {
+                            openMpUrl = Prefs.DEF_OPENMP
+                            sampUrl = Prefs.DEF_SAMP
+                            sampDlUrl = Prefs.DEF_SAMP_DL
+                            lacUrl = Prefs.DEF_LAC
+                            Prefs.urlLac = lacUrl
+                            Prefs.urlOpenMp = openMpUrl
+                            Prefs.urlSamp = sampUrl
+                            Prefs.urlSampDl = sampDlUrl
+                        }) { Text("Reset URL ke default") }
+                    }
+                }
             }
         }
 
-        AboutEntryCard()
         AppearanceCard()
+        AboutEntryCard()
     }
 }

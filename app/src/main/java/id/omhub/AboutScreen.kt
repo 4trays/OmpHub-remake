@@ -50,14 +50,14 @@ private object AboutInfo {
     )
 
     val credits = listOf(
-        "PRoot, talloc, libandroid-shmem" to "Termux",
-        "QEMU user-mode" to "QEMU Project / Ubuntu Package",
-        "MariaDB dan Alpine rootfs" to "MariaDB Foundation / Alpine Linux",
-        "Debian rootfs" to "Project Debian",
-        "phpMyAdmin" to "The PhpMyAdmin Project",
-        "open.mp dan SA-MP" to "open.mp / SA-MP Team",
-        "Los Angeles Crime Online (LAC)" to "Mohammad Alizadeh",
-        "Jetpack Compose dan AndroidX" to "Google"
+        "PRoot, talloc, libandroid-shmem" to listOf("https://github.com/termux/termux-packages"),
+        "QEMU user-mode" to listOf("https://packages.ubuntu.com"),
+        "MariaDB dan Alpine rootfs" to listOf("https://pkgs.alpinelinux.org"),
+        "Debian rootfs" to listOf("https://sources.debian.org"),
+        "phpMyAdmin" to listOf("https://www.phpmyadmin.net"),
+        "open.mp dan SA-MP" to listOf("https://github.com/openmultiplayer/open.mp", "https://sa-mp.com"),
+        "Los Angeles Crime Online (LAC)" to listOf("https://lacrimesonline.com"),
+        "Jetpack Compose dan AndroidX" to listOf("https://developer.android.com/jetpack/compose")
     )
 }
 
@@ -95,6 +95,21 @@ private fun TwoLine(primary: String, secondary: String) {
     Column {
         Text(primary, style = MaterialTheme.typography.bodyMedium)
         Text(secondary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun CreditLine(name: String, urls: List<String>, onOpen: (String) -> Unit) {
+    Column {
+        Text(name, style = MaterialTheme.typography.bodyMedium)
+        urls.forEach { u ->
+            Text(
+                u,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { onOpen(u) }
+            )
+        }
     }
 }
 
@@ -144,7 +159,7 @@ fun AboutScreen(onBack: () -> Unit) {
         }
 
         SectionCard("Components and Credit") {
-            AboutInfo.credits.forEach { (n, d) -> TwoLine(n, d) }
+            AboutInfo.credits.forEach { (n, urls) -> CreditLine(n, urls) { uri.openUri(it) } }
             Text(
                 "Setiap komponen memiliki lisensinya masing-masing (THIRD_PARTY_NOTICES.md).",
                 style = MaterialTheme.typography.labelSmall,

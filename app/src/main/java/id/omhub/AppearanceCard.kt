@@ -38,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -108,8 +109,11 @@ fun AppearanceScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val mode by AppTheme.mode
     val custom by AppTheme.customColors
+    val gradientOn by AppTheme.gradientOn
+    val solid by AppTheme.solid
     val img by AppTheme.bgImage
     var editing by remember { mutableStateOf<Int?>(null) }
+    var editingSolid by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -122,6 +126,11 @@ fun AppearanceScreen(onBack: () -> Unit) {
 
     fun setCustom(list: List<Color>) {
         AppTheme.customColors.value = list
+        AppTheme.save(ctx)
+    }
+
+    fun setGradient(v: Boolean) {
+        AppTheme.gradientOn.value = v
         AppTheme.save(ctx)
     }
 
@@ -146,93 +155,94 @@ fun AppearanceScreen(onBack: () -> Unit) {
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Tema gradient", style = MaterialTheme.typography.titleMedium)
+                Text("Tema", style = MaterialTheme.typography.titleMedium)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = mode == ThemeMode.DEFAULT, onClick = { setMode(ThemeMode.DEFAULT) }, label = { Text("Bawaan") })
+                    FilterChip(selected = mode == ThemeMode.PICTURE, onClick = { setMode(ThemeMode.PICTURE) }, label = { Text("Picture Background") })
                     FilterChip(selected = mode == ThemeMode.CUSTOM, onClick = { setMode(ThemeMode.CUSTOM) }, label = { Text("Kustom") })
-                    FilterChip(selected = mode == ThemeMode.OFF, onClick = { setMode(ThemeMode.OFF) }, label = { Text("Matikan gradient") })
-                }
-
-                if (mode == ThemeMode.DEFAULT) {
-                    Text(
-                        "Bawaan memakai 4 warna gradient dan tidak bisa diubah. Pilih Kustom untuk mengatur sendiri.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppTheme.defaultColors.forEach { c ->
-                            Box(
-                                Modifier.size(42.dp).clip(CircleShape).background(c)
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                            )
-                        }
-                    }
                 }
 
                 if (mode == ThemeMode.CUSTOM) {
-                    Text("Preset", style = MaterialTheme.typography.labelMedium)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        AppTheme.presets.forEach { p ->
-                            Column(
-                                Modifier.clickable { setCustom(p.colors) },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Box(
-                                    Modifier.size(width = 68.dp, height = 38.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Brush.horizontalGradient(p.colors))
-                                        .then(
-                                            if (p.colors == custom) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(10.dp))
-                                            else Modifier
-                                        )
-                                )
-                                Text(p.name, style = MaterialTheme.typography.labelSmall)
+                    if (gradientOn) {
+                        Text("Preset", style = MaterialTheme.typography.labelMedium)
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            AppTheme.presets.forEach { p ->
+                                Column(
+                                    Modifier.clickable { setCustom(p.colors) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Box(
+                                        Modifier.size(width = 68.dp, height = 38.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(Brush.horizontalGradient(p.colors))
+                                            .then(
+                                                if (p.colors == custom) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(10.dp))
+                                                else Modifier
+                                            )
+                                    )
+                                    Text(p.name, style = MaterialTheme.typography.labelSmall)
+                                }
                             }
                         }
                     }
 
-                    Text("Warna (${custom.size}/6)", style = MaterialTheme.typography.labelMedium)
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        custom.forEachIndexed { i, c ->
-                            Box(
-                                Modifier.size(46.dp).clip(CircleShape).background(c)
-                                    .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                                    .clickable { editing = i }
-                            )
-                        }
-                        if (custom.size < 6) {
-                            OutlinedButton(onClick = { setCustom(custom + custom.last()) }) { Text("+ Warna") }
-                        }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (gradientOn) "Warna (${custom.size}/6)" else "Warna",
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text("Gradient", style = MaterialTheme.typography.labelMedium)
+                        Spacer(Modifier.width(8.dp))
+                        Switch(checked = gradientOn, onCheckedChange = { setGradient(it) })
                     }
-                    TextButton(onClick = { setCustom(custom.reversed()) }) { Text("Balikkan urutan warna") }
 
-                    Text("Arah gradient: ${AppTheme.angle.floatValue.roundToInt()}°", style = MaterialTheme.typography.labelMedium)
-                    Slider(
-                        value = AppTheme.angle.floatValue,
-                        onValueChange = { AppTheme.angle.floatValue = it },
-                        onValueChangeFinished = { AppTheme.save(ctx) },
-                        valueRange = 0f..360f
-                    )
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        angleOptions.forEach { (label, deg) ->
-                            FilterChip(
-                                selected = AppTheme.angle.floatValue.roundToInt() == deg.roundToInt(),
-                                onClick = {
-                                    AppTheme.angle.floatValue = deg
-                                    AppTheme.save(ctx)
-                                },
-                                label = { Text(label) }
-                            )
+                    if (gradientOn) {
+                        Row(
+                            Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            custom.forEachIndexed { i, c ->
+                                Box(
+                                    Modifier.size(46.dp).clip(CircleShape).background(c)
+                                        .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                        .clickable { editing = i }
+                                )
+                            }
+                            if (custom.size < 6) {
+                                OutlinedButton(onClick = { setCustom(custom + custom.last()) }) { Text("+ Warna") }
+                            }
                         }
-                    }
-                }
+                        TextButton(onClick = { setCustom(custom.reversed()) }) { Text("Balikkan urutan warna") }
 
-                if (mode != ThemeMode.OFF) {
+                        Text("Arah gradient: ${AppTheme.angle.floatValue.roundToInt()}°", style = MaterialTheme.typography.labelMedium)
+                        Slider(
+                            value = AppTheme.angle.floatValue,
+                            onValueChange = { AppTheme.angle.floatValue = it },
+                            onValueChangeFinished = { AppTheme.save(ctx) },
+                            valueRange = 0f..360f
+                        )
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            angleOptions.forEach { (label, deg) ->
+                                FilterChip(
+                                    selected = AppTheme.angle.floatValue.roundToInt() == deg.roundToInt(),
+                                    onClick = {
+                                        AppTheme.angle.floatValue = deg
+                                        AppTheme.save(ctx)
+                                    },
+                                    label = { Text(label) }
+                                )
+                            }
+                        }
+                    } else {
+                        Box(
+                            Modifier.size(46.dp).clip(CircleShape).background(solid)
+                                .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                                .clickable { editingSolid = true }
+                        )
+                    }
+
                     val k = AppTheme.intensity.floatValue
                     Text("Intensitas: ${(k * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
                     Slider(
@@ -245,31 +255,33 @@ fun AppearanceScreen(onBack: () -> Unit) {
             }
         }
 
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Background galeri", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    if (img != null) "Gambar dari galeri sedang dipakai dan menggantikan gradient."
-                    else "Pakai foto dari galeri HP sebagai background aplikasi.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { picker.launch(arrayOf("image/*")) }) {
-                        Text(if (img != null) "Ganti gambar" else "Pilih dari galeri")
+        if (mode == ThemeMode.PICTURE) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Background galeri", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (img != null) "Gambar dari galeri sedang dipakai sebagai background."
+                        else "Pakai foto dari galeri HP sebagai background aplikasi.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { picker.launch(arrayOf("image/*")) }) {
+                            Text(if (img != null) "Ganti gambar" else "Pilih dari galeri")
+                        }
+                        if (img != null) {
+                            OutlinedButton(onClick = { AppTheme.clearImage(ctx) }) { Text("Hapus") }
+                        }
                     }
                     if (img != null) {
-                        OutlinedButton(onClick = { AppTheme.clearImage(ctx) }) { Text("Hapus") }
+                        Text("Kegelapan gambar: ${(AppTheme.dim.floatValue * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
+                        Slider(
+                            value = AppTheme.dim.floatValue,
+                            onValueChange = { AppTheme.dim.floatValue = it },
+                            onValueChangeFinished = { AppTheme.save(ctx) },
+                            valueRange = 0f..0.85f
+                        )
                     }
-                }
-                if (img != null) {
-                    Text("Kegelapan gambar: ${(AppTheme.dim.floatValue * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium)
-                    Slider(
-                        value = AppTheme.dim.floatValue,
-                        onValueChange = { AppTheme.dim.floatValue = it },
-                        onValueChangeFinished = { AppTheme.save(ctx) },
-                        valueRange = 0f..0.85f
-                    )
                 }
             }
         }
@@ -293,6 +305,20 @@ fun AppearanceScreen(onBack: () -> Unit) {
                 }
             )
         } else editing = null
+    }
+
+    if (editingSolid) {
+        ColorPickerDialog(
+            initial = solid,
+            canDelete = false,
+            onDismiss = { editingSolid = false },
+            onDelete = {},
+            onPick = { c ->
+                AppTheme.solid.value = c
+                AppTheme.save(ctx)
+                editingSolid = false
+            }
+        )
     }
 }
 
