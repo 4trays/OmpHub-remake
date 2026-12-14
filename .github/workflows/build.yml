@@ -73,8 +73,15 @@ jobs:
         run: |
           find dist -name '*.apk' -print
           bash scripts/release-notes.sh "$GITHUB_REF_NAME"
-          gh release create "$GITHUB_REF_NAME" \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "$GITHUB_REF_NAME" \
-            --notes-file release-body.md \
-            $(find dist -name '*.apk')
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber \
+              $(find dist -name '*.apk')
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$GITHUB_REF_NAME" \
+              --notes-file release-body.md \
+              $(find dist -name '*.apk')
+          fi
