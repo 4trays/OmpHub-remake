@@ -15,7 +15,8 @@ data class AppNotif(
     val message: String,
     val time: Long,
     val read: Boolean,
-    val url: String?
+    val url: String?,
+    val version: String? = null
 )
 
 object NotifCenter {
@@ -43,10 +44,23 @@ object NotifCenter {
                     message = o.optString("message"),
                     time = o.getLong("time"),
                     read = o.optBoolean("read"),
-                    url = o.optString("url").ifBlank { null }
+                    url = o.optString("url").ifBlank { null },
+                    version = o.optString("version").ifBlank { null }
+                        ?: o.optString("title").substringAfterLast("v", "").ifBlank { null }
                 )
             }
         }.getOrDefault(emptyList())
+        pruneUpdates()
+    }
+
+    private fun pruneUpdates() {
+        val kept = items.value.filterNot { n ->
+            n.type == NotifType.UPDATE && (n.version == null || !isNewer(n.version, BuildConfig.VERSION_NAME))
+        }
+        if (kept.size != items.value.size) {
+            items.value = kept
+            persist()
+        }
     }
 
     private fun persist() {
@@ -60,15 +74,16 @@ object NotifCenter {
                     .put("time", n.time)
                     .put("read", n.read)
                     .put("url", n.url ?: "")
+                    .put("version", n.version ?: "")
             )
         }
         sp.edit().putString("items", arr.toString()).apply()
     }
 
     @Synchronized
-    fun add(type: NotifType, title: String, message: String, url: String? = null) {
+    fun add(type: NotifType, title: String, message: String, url: String? = null, version: String? = null) {
         load()
-        items.value = (listOf(AppNotif(type, title, message, System.currentTimeMillis(), false, url)) + items.value).take(MAX)
+        items.value = (listOf(AppNotif(type, title, message, System.currentTimeMillis(), false, url, version)) + items.value).take(MAX)
         persist()
     }
 
@@ -83,7 +98,7 @@ object NotifCenter {
     @Synchronized
     fun clear() {
         load()
-        items.value = emptyList()
+        items.value = items.value.filter { it.type == NotifType.UPDATE }
         persist()
     }
 
@@ -102,7 +117,8 @@ object NotifCenter {
             NotifType.UPDATE,
             "Update tersedia: v$tag",
             "Versi terpasang ${BuildConfig.VERSION_NAME}. Ketuk untuk membuka halaman rilis.",
-            json.optString("html_url").ifBlank { null }
+            json.optString("html_url").ifBlank { null },
+            tag
         )
     }
 

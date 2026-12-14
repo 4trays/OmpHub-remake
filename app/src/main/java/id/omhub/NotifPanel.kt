@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.NotificationsNone
@@ -92,7 +93,9 @@ fun NotificationDialog(onDismiss: () -> Unit) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Notifikasi", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                    if (list.isNotEmpty()) TextButton(onClick = { NotifCenter.clear() }) { Text("Hapus semua") }
+                    if (list.any { it.type != NotifType.UPDATE }) {
+                        IconButton(onClick = { NotifCenter.clear() }) { Icon(Icons.Default.DeleteSweep, contentDescription = "Hapus semua") }
+                    }
                     IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = "Tutup") }
                 }
                 if (list.isEmpty()) {

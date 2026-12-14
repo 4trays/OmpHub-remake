@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Delete
@@ -185,9 +186,8 @@ fun SetupScreen() {
                     IconButton(onClick = { copyText(ctx, "Log unduhan", log.joinToString("\n")) }, enabled = log.isNotEmpty()) {
                         Icon(Icons.Default.ContentCopy, contentDescription = "Salin log")
                     }
-                    OutlinedButton(onClick = { Controller.setupLog.clear() }, enabled = !busy) {
-                        androidx.compose.material3.Icon(Icons.Default.Refresh, contentDescription = null)
-                        Text(" Bersihkan")
+                    IconButton(onClick = { Controller.setupLog.clear() }, enabled = !busy && log.isNotEmpty()) {
+                        Icon(Icons.Default.ClearAll, contentDescription = "Bersihkan log")
                     }
                 }
                 if (busy) {
