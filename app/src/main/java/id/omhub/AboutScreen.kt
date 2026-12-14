@@ -30,6 +30,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 
@@ -117,6 +121,9 @@ private fun CreditLine(name: String, urls: List<String>, onOpen: (String) -> Uni
 fun AboutScreen(onBack: () -> Unit) {
     BackHandler { onBack() }
     val uri = LocalUriHandler.current
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { NotifCenter.load(); NotifCenter.checkUpdate() }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Kembali") }
@@ -131,11 +138,23 @@ fun AboutScreen(onBack: () -> Unit) {
             ) {
                 AppLogo(Modifier.size(84.dp).clip(RoundedCornerShape(20.dp)))
                 Text("OmpHub", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "Versi ${BuildConfig.VERSION_NAME}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Versi ${BuildConfig.VERSION_NAME}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    val latest = NotifCenter.latest.value
+                    if (latest != null) {
+                        val available = NotifCenter.isNewer(latest, BuildConfig.VERSION_NAME)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (available) "(update available)" else "(up to date)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (available) Color(0xFFF4B544) else Color(0xFF35D49A)
+                        )
+                    }
+                }
                 Text(
                     AboutInfo.DESCRIPTION,
                     style = MaterialTheme.typography.bodySmall,

@@ -115,7 +115,19 @@ fun NotificationDialog(onDismiss: () -> Unit) {
                                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(n.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            n.title,
+                                            color = Color.White,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.weight(1f, fill = false)
+                                        )
+                                        if (n.type == NotifType.UPDATE && n.version != null) {
+                                            Spacer(Modifier.width(8.dp))
+                                            Text("v${n.version}", color = Color(0xFFF4B544), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
                                     if (n.message.isNotBlank()) Text(n.message, color = Muted, fontSize = 12.sp)
                                     Text(fmt.format(Date(n.time)), color = Muted, fontSize = 10.sp)
                                 }

@@ -23,9 +23,10 @@ object NotifCenter {
     const val LATEST_RELEASE_API = "https://api.github.com/repos/4trays/OmpHub-remake/releases/latest"
     private const val PREF = "omphub_notif"
     private const val MAX = 50
-    private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
+    private const val CHECK_INTERVAL_MS = 60 * 60 * 1000L
 
     val items = mutableStateOf<List<AppNotif>>(emptyList())
+    val latest = mutableStateOf<String?>(null)
     private var loaded = false
     private val sp get() = Env.ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
@@ -33,6 +34,7 @@ object NotifCenter {
     fun load() {
         if (loaded) return
         loaded = true
+        latest.value = sp.getString("latestTag", null)
         val raw = sp.getString("items", null) ?: return
         items.value = runCatching {
             val arr = JSONArray(raw)
@@ -110,13 +112,18 @@ object NotifCenter {
         sp.edit().putLong("lastCheck", now).apply()
         val json = runCatching { JSONObject(body) }.getOrNull() ?: return
         val tag = json.optString("tag_name").removePrefix("v").removePrefix("V")
-        if (tag.isBlank() || !isNewer(tag, BuildConfig.VERSION_NAME)) return
+        if (tag.isBlank()) return
+        sp.edit().putString("latestTag", tag).apply()
+        latest.value = tag
+        if (!isNewer(tag, BuildConfig.VERSION_NAME)) return
         if (sp.getString("notifiedTag", "") == tag) return
         sp.edit().putString("notifiedTag", tag).apply()
+        val title = json.optString("name").trim().ifBlank { "Update tersedia" }
+        val notes = cleanNotes(json.optString("body"))
         add(
             NotifType.UPDATE,
-            "Update tersedia: v$tag",
-            "Versi terpasang ${BuildConfig.VERSION_NAME}. Ketuk untuk membuka halaman rilis.",
+            title,
+            notes.ifBlank { "Versi terpasang ${BuildConfig.VERSION_NAME}. Ketuk untuk membuka halaman rilis." },
             json.optString("html_url").ifBlank { null },
             tag
         )
@@ -135,7 +142,14 @@ object NotifCenter {
         }
     }
 
-    private fun isNewer(a: String, b: String): Boolean {
+    private fun cleanNotes(raw: String): String =
+        raw.replace("\r", "").lines()
+            .joinToString("\n") { it.trimEnd().replace(Regex("^#{1,6}\\s*"), "").replace("**", "").replace("`", "") }
+            .replace(Regex("\n{3,}"), "\n\n")
+            .trim()
+            .take(1500)
+
+    fun isNewer(a: String, b: String): Boolean {
         val x = a.split('.').map { p -> p.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
         val y = b.split('.').map { p -> p.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
         for (i in 0 until maxOf(x.size, y.size)) {

@@ -1,6 +1,15 @@
 package id.omphub
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -30,11 +39,82 @@ fun codeLangFor(name: String): CodeLang {
     }
 }
 
-class SyntaxTransformation(private val lang: CodeLang) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        if (lang == CodeLang.PLAIN || text.length > 200_000) return TransformedText(text, OffsetMapping.Identity)
-        return TransformedText(SyntaxHighlighter.highlight(text.text, lang), OffsetMapping.Identity)
+private const val MAX_HIGHLIGHT = 300_000
+
+class HighlightHolder(private val lang: CodeLang) {
+    private var text: String = ""
+    private var view: AnnotatedString = AnnotatedString("")
+    private var readyText: String? = null
+    private var ready: AnnotatedString? = null
+
+    val hasSpans: Boolean get() = view.spanStyles.isNotEmpty()
+
+    fun offer(src: String, result: AnnotatedString) {
+        readyText = src
+        ready = result
     }
+
+    fun viewFor(src: String): AnnotatedString {
+        if (lang == CodeLang.PLAIN || src.length > MAX_HIGHLIGHT) return AnnotatedString(src)
+        val r = ready
+        if (r != null && readyText == src) {
+            view = r
+            text = src
+            ready = null
+            readyText = null
+            return view
+        }
+        if (src == text) return view
+        view = shift(view, text, src)
+        text = src
+        return view
+    }
+
+    private fun shift(old: AnnotatedString, a: String, b: String): AnnotatedString {
+        if (old.spanStyles.isEmpty()) return AnnotatedString(b)
+        val min = minOf(a.length, b.length)
+        var p = 0
+        while (p < min && a[p] == b[p]) p++
+        var q = 0
+        while (q < min - p && a[a.length - 1 - q] == b[b.length - 1 - q]) q++
+        val aEnd = a.length - q
+        val bEnd = b.length - q
+        val delta = b.length - a.length
+        val out = ArrayList<AnnotatedString.Range<SpanStyle>>(old.spanStyles.size)
+        for (r in old.spanStyles) {
+            val s = when {
+                r.start >= aEnd -> r.start + delta
+                r.start <= p -> r.start
+                else -> bEnd
+            }
+            val e = when {
+                r.end <= p -> r.end
+                r.end >= aEnd -> r.end + delta
+                else -> p
+            }
+            if (e > s) out.add(AnnotatedString.Range(r.item, s, e))
+        }
+        return AnnotatedString(b, out)
+    }
+}
+
+class SyntaxTransformation(private val holder: HighlightHolder) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText =
+        TransformedText(holder.viewFor(text.text), OffsetMapping.Identity)
+}
+
+@Composable
+fun rememberSyntaxTransformation(text: String, lang: CodeLang): VisualTransformation {
+    val holder = remember(lang) { HighlightHolder(lang) }
+    var version by remember(holder) { mutableIntStateOf(0) }
+    LaunchedEffect(holder, text) {
+        if (lang == CodeLang.PLAIN || text.length > MAX_HIGHLIGHT) return@LaunchedEffect
+        if (holder.hasSpans) delay(300)
+        val result = withContext(Dispatchers.Default) { SyntaxHighlighter.highlight(text, lang) }
+        holder.offer(text, result)
+        version++
+    }
+    return remember(holder, version) { SyntaxTransformation(holder) }
 }
 
 private object Pal {
@@ -238,7 +318,13 @@ private fun scan(text: String, s: Spec): AnnotatedString {
                 continue
             }
 
-            val lc = s.lineComments.firstOrNull { text.startsWith(it, i) }
+            var lc: String? = null
+            for (x in s.lineComments) {
+                if (text.startsWith(x, i)) {
+                    lc = x
+                    break
+                }
+            }
             if (lc != null) {
                 val e = text.indexOf('\n', i)
                 val end = if (e < 0) n else e
