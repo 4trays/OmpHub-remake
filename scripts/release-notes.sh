@@ -27,5 +27,5 @@ sec() {
   echo "### Unduhan"
   echo "- \`app-arm64-release.apk\` : HP 64-bit (arm64-v8a)"
   echo "- \`app-armv7-release.apk\` : HP 32-bit (armeabi-v7a), eksperimental"
-  [ -n "$PREV" ] && printf '\n**Full changelog:** https://github.com/%s/compare/%s...%s\n' "${GITHUB_REPOSITORY:-OWNER/REPO}" "$PREV" "$TAG"
+  [ -n "$PREV" ] && printf '\n**Full changelog:** https://github.com/%s/compare/%s...%s\n' "${GITHUB_REPOSITORY:-OWNER/REPO}" "$PREV" "$TAG" || true
 } > release-body.md
