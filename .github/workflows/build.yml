@@ -1,7 +1,7 @@
 name: build-apk
 on:
   push:
-    branches: [main]
+    branches: [mai]
     tags: ["v*"]
   workflow_dispatch:
 
