@@ -2,7 +2,10 @@ package id.omphub
 
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
+import android.Manifest
 import android.app.Activity
+import android.content.pm.PackageManager
+import androidx.activity.result.contract.ActivityResultContracts
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -50,8 +53,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         window.statusBarColor = android.graphics.Color.rgb(11, 13, 15)
         window.navigationBarColor = android.graphics.Color.rgb(15, 17, 20)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false

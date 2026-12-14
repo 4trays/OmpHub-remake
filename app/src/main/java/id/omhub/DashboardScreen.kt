@@ -73,10 +73,14 @@ fun DashboardScreen() {
     var players by remember { mutableStateOf(emptyList<Samp.Player>()) }
     var lacCfg by remember { mutableStateOf<LacSummary?>(null) }
     val lacMon by LacMonitor.state.collectAsStateWithLifecycle()
+    var showNotif by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         PerfMonitor.ensureStarted()
         withContext(Dispatchers.IO) { Controller.refreshStatus() }
+    }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { NotifCenter.load(); NotifCenter.checkUpdate() }
     }
     LaunchedEffect(game) {
         while (game == RunState.RUNNING) {
@@ -121,12 +125,8 @@ fun DashboardScreen() {
                 Text("OmpHub", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text("MONITORING OVERVIEW", color = MutedText, fontSize = 10.sp, letterSpacing = 1.5.sp)
             }
-            Box(
-                Modifier.size(38.dp).clip(CircleShape).background(PanelBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.NotificationsNone, contentDescription = "Notifikasi", tint = Color.LightGray)
-            }
+            NotificationBell { showNotif = true }
+            if (showNotif) NotificationDialog { showNotif = false }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {

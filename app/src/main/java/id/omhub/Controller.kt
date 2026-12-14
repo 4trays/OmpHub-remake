@@ -420,6 +420,7 @@ object Controller {
     private fun runSetup(title: String, onFinish: (Throwable?) -> Unit = {}, block: () -> Unit) {
         if (setupBusy.value) return
         setupBusy.value = true
+        runCatching { SetupService.start(Env.ctx) }
         scope.launch {
             setupLog.add("( $title )")
             var error: Throwable? = null
